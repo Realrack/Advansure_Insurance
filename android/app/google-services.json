@@ -1,0 +1,163 @@
+{
+  "project_info": {
+    "project_number": "811871661411",
+    "firebase_url": "https://tdi-eattendance.firebaseio.com",
+    "project_id": "tdi-eattendance",
+    "storage_bucket": "tdi-eattendance.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:811871661411:android:47ca0a112c342a86447756",
+        "android_client_info": {
+          "package_name": "com.tdi.crm.advancesuresolutions"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "811871661411-labd4dvdsnk50fgotlu27t4egncqbnad.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcRTONjTV-S0Xmr__q8cwjmkHVXwrGZzw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "811871661411-labd4dvdsnk50fgotlu27t4egncqbnad.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "811871661411-feq0acg7jvkdmm8jpnj8eblc1c1f98dk.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.app.HRMLive"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:811871661411:android:05b300f5eec2b335447756",
+        "android_client_info": {
+          "package_name": "com.tdi.e.attendance.management.tdi.eattendance"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "811871661411-tftqn9ecn5ffdeg4r9c7td51ta5d93m5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.tdi.e.attendance.management.tdi.eattendance",
+            "certificate_hash": "bbf5733e3b269896ec370eb9c703d6cc610376bd"
+          }
+        },
+        {
+          "client_id": "811871661411-labd4dvdsnk50fgotlu27t4egncqbnad.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcRTONjTV-S0Xmr__q8cwjmkHVXwrGZzw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "811871661411-labd4dvdsnk50fgotlu27t4egncqbnad.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "811871661411-feq0acg7jvkdmm8jpnj8eblc1c1f98dk.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.app.HRMLive"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:811871661411:android:cdd620f8ba4cf299447756",
+        "android_client_info": {
+          "package_name": "com.tdi.mars.discount.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "811871661411-labd4dvdsnk50fgotlu27t4egncqbnad.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcRTONjTV-S0Xmr__q8cwjmkHVXwrGZzw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "811871661411-labd4dvdsnk50fgotlu27t4egncqbnad.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "811871661411-feq0acg7jvkdmm8jpnj8eblc1c1f98dk.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.app.HRMLive"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:811871661411:android:d8fdfeb9721f732a447756",
+        "android_client_info": {
+          "package_name": "com.advansure.insurance.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "811871661411-labd4dvdsnk50fgotlu27t4egncqbnad.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcRTONjTV-S0Xmr__q8cwjmkHVXwrGZzw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "811871661411-labd4dvdsnk50fgotlu27t4egncqbnad.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "811871661411-feq0acg7jvkdmm8jpnj8eblc1c1f98dk.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.app.HRMLive"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

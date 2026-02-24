@@ -1,0 +1,822 @@
+import React, {useEffect, useState} from 'react';
+import BaseView from '../../../../components/baseView';
+import BackButton from '../../../../components/backButton';
+import CustomInput from '../../../../components/customInput';
+import CustomButton from '../../../../components/customButton';
+import {Controller, useForm} from 'react-hook-form';
+import {StyleSheet} from 'react-native';
+import {
+  ERROR_COLOR,
+  GRAY_COLOR,
+  SUCCESS_COLOR,
+  THEME_COLOR,
+  WHITE,
+  appStyles,
+} from '../../../../theme';
+import {ScrollView} from 'react-native';
+import {useCrmStore} from '../../../../store/useCrmStore';
+import {useNavigation, useRoute} from '@react-navigation/native';
+import {TouchableOpacity} from 'react-native';
+import {
+  MultiSelectDialog2,
+  SingleSelectDialog,
+  StaffSelectDialog,
+} from '../../../../components/staffSelectDialog';
+import UseStatusCheck from '../../../../constants/UseStatusCheck';
+import {ICON_ORIGIN, STATUS} from '../../../../constants';
+import {AddContactValidation} from '../../../../Validation';
+import Text from '../../../../components/customText';
+import {leadStyles} from '../Leads/myLeads';
+import {View} from 'react-native';
+import {useAppStore} from '../../../../store/useAppStore';
+import {Icon} from '@rneui/themed';
+import {size} from 'lodash';
+import DateTimePickerModal from 'react-native-modal-datetime-picker';
+import dayjs from 'dayjs';
+import {useQuery} from '@tanstack/react-query';
+import {apis} from '../../../../service/api';
+import Loader from '../../../../components/loader';
+
+const PatchTelecallingScreen = () => {
+  const navigation = useNavigation();
+  const route = useRoute();
+  const isTeamLeader = useAppStore(s => s.isTeamLeader);
+  const userId = useAppStore(s => s.userId);
+  const vendorId = useAppStore(s => s.vendorId);
+  const [items, setItems] = useState([]);
+  const {staffListData, customerData} = route.params;
+
+  const [ProjectData] = useState({
+    staffToAssign: null,
+    name: null,
+    mobile: null,
+    email: null,
+    company: null,
+    website: null,
+    gst: null,
+    address: null,
+    city: null,
+    state: null,
+    zipcode: null,
+    country: null,
+    tags: null,
+  });
+  const {
+    control,
+    getValues,
+    setValue,
+    handleSubmit,
+    setFocus,
+    formState: {errors},
+  } = useForm({
+    defaultValues: ProjectData,
+  });
+
+  const {data: customFieldValues, isLoading: isCustomFieldValuesLoading} =
+    useQuery({
+      queryKey: ['CustomFieldValuesTelecalling', customerData?.ID],
+      queryFn: async () => {
+        const res = await apis.getTelecallingCustomFieldValues({
+          VENDOR_ID: vendorId,
+          ID: customerData?.ID,
+        });
+        return res.data?.data;
+      },
+      enabled: !!(vendorId && customerData?.ID),
+    });
+
+  useEffect(() => {
+    if (size(customFieldValues?.customfields) > 0) {
+      customFieldValues?.customfields?.forEach(item => {
+        if (item?.FIELD_VALUE) {
+          setValue(item?.SLUG, item?.FIELD_VALUE);
+        }
+      });
+    }
+  }, [customFieldValues]);
+  const [multiSelectInitialValues, setMultiSelectInitialValues] = useState({});
+
+  useEffect(() => {
+    if (size(customFieldValues?.customfields) > 0) {
+      customFieldValues?.customfields?.forEach(item => {
+        // Check if a matching field is found and set the value
+        if (item?.FIELD_TYPE === 'multiselect' && item?.FIELD_VALUES) {
+          const selectedValues = item?.FIELD_VALUE
+            ? item?.FIELD_VALUE.split(',').map(value => value.trim())
+            : [];
+          setMultiSelectInitialValues(prevState => ({
+            ...prevState,
+            [item?.SLUG]: selectedValues,
+          }));
+        }
+      });
+    }
+  }, [customFieldValues]);
+
+  useEffect(() => {
+    if (customerData) {
+      const newArray = {
+        ID: customerData?.STAFF_ID,
+        NAME: customerData?.STAFF_NAME,
+      };
+      setValue('staffToAssign', newArray);
+      setValue('name', customerData?.NAME);
+      setValue('mobile', customerData?.PHONE?.match(/\d{10}$/)[0]);
+      setValue('email', customerData?.EMAIL);
+      setValue('company', customerData?.COMPANY);
+      setValue('website', customerData?.WEBSITE);
+      setValue('gst', customerData?.GST);
+      setValue('address', customerData?.ADDRESS);
+      setValue('city', customerData?.CITY);
+      setValue('state', customerData?.STATE);
+      setValue('zipcode', customerData?.ZIPCODE);
+      setValue('country', 'India');
+      setItems(customerData?.TAGS ? customerData?.TAGS?.split(', ') : []);
+    }
+  }, [customerData]);
+
+  const patchTelecalling = useCrmStore(s => s.patchTelecalling);
+  const patchTelecallingStatus = useCrmStore(s => s.patchTelecallingStatus);
+
+  const [selectedStaff, setSelectedStaff] = useState([]);
+  const [staffDialog, setStaffDialog] = useState(false);
+  const toggleStaffDialog = () => setStaffDialog(!staffDialog);
+
+  const [dialogStates, setDialogStates] = useState({});
+  const [multiSelectDialogSelectedValues, setMultiSelectDialogSelectedValues] =
+    useState({});
+
+  // Function to toggle dialog visibility
+  const toggleDialog = dialogKey => {
+    setDialogStates(prevState => ({
+      ...prevState,
+      [dialogKey]: !prevState[dialogKey],
+    }));
+  };
+
+  const handleMultiSelectDialogChange = (dialogKey, selectedValues) => {
+    setMultiSelectDialogSelectedValues(prevState => ({
+      ...prevState,
+      [dialogKey]: selectedValues,
+    }));
+  };
+
+  const onSubmit = () => {
+    const data = getValues();
+    const validerrors = AddContactValidation(data, isTeamLeader);
+    if (!validerrors) {
+      let tagString = size(items) > 0 ? items?.join(', ') : null;
+      const customFieldsDatas = customFieldValues?.customfields?.map(item => {
+        return {
+          ID: item?.ID,
+          SELECTED_VALUE: data[item?.SLUG] || 'na',
+        };
+      });
+      patchTelecalling({
+        VENDOR_ID: vendorId,
+        ID: customerData?.ID,
+        ASSIGNED_STAFF_ID: !isTeamLeader ? userId : data?.staffToAssign?.ID,
+        NAME: data?.name,
+        PHONE: data?.mobile,
+        EMAIL: data?.email,
+        COMPANY: data?.company,
+        WEBSITE: data?.website,
+        GST: data?.gst,
+        ADDRESS: data?.address,
+        CITY: data?.city,
+        STATE: data?.state,
+        ZIPCODE: data?.zipcode,
+        COUNTRY: '1',
+        TITLE: customerData?.TITLE_NAME?.ID,
+        TAGS: tagString,
+        DESCRIPTION: customerData?.DESCRIPTION,
+        CUSTOM: JSON.stringify(customFieldsDatas),
+      });
+    }
+  };
+  UseStatusCheck({
+    status: patchTelecallingStatus,
+    onSuccess: () => {
+      navigation.goBack();
+    },
+    onError: () => {},
+  });
+
+  const handleItemSubmission = item => {
+    setItems([...items, item?.trim()]);
+    setValue('tags', ''); // Clear input after adding item
+  };
+  const handleItemRemoval = index => {
+    const updatedItems = [...items];
+    updatedItems.splice(index, 1);
+    setItems(updatedItems);
+  };
+
+  return (
+    <BaseView>
+      <BackButton
+        title={'Edit Telecalling'}
+        titleColor={THEME_COLOR}
+        iconColor={THEME_COLOR}
+      />
+      <Loader loading={isCustomFieldValuesLoading} />
+      <ScrollView contentContainerStyle={appStyles.scrollStyle}>
+        {isTeamLeader && (
+          <Controller
+            control={control}
+            rules={{
+              required: {
+                value: isTeamLeader,
+                message: 'Staff is required*',
+              },
+            }}
+            render={({field: {onChange, onBlur, value, ref}}) => (
+              <TouchableOpacity onPress={() => setStaffDialog(true)}>
+                {errors?.staffToAssign?.message && (
+                  <Text color={ERROR_COLOR} ml={12}>
+                    {errors?.staffToAssign?.message}
+                  </Text>
+                )}
+                <CustomInput
+                  ref={ref}
+                  onBlur={onBlur}
+                  onChangeText={onChange}
+                  value={value?.NAME}
+                  editable={false}
+                  placeholder="Staff To Assign*"
+                  rightIcon={{type: 'ant-design', name: 'down', size: 18}}
+                  inputContainerStyle={styles.inputContainerStyle}
+                />
+              </TouchableOpacity>
+            )}
+            name="staffToAssign"
+            defaultValue=""
+          />
+        )}
+
+        {size(items) > 0 && (
+          <View
+            style={{
+              ...appStyles.row,
+              flexWrap: 'wrap',
+              marginBottom: 10,
+              marginLeft: 12,
+            }}>
+            <Text style={appStyles.title}>Items:</Text>
+
+            {items?.map((item, index) => (
+              <View
+                key={index.toString()}
+                style={{
+                  ...appStyles.row,
+                  backgroundColor: SUCCESS_COLOR,
+                  padding: 4,
+                  borderRadius: 20,
+                  marginHorizontal: 8,
+                  marginVertical: 4,
+                  // justifyContent: 'center',
+                  // alignItems: 'center',
+                }}>
+                <Text
+                  style={{
+                    ...appStyles.subTitle,
+                    fontSize: 14,
+                    color: WHITE,
+                    verticalAlign: 'middle',
+                  }}>
+                  {item}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => handleItemRemoval(index)}
+                  style={{
+                    // ...appStyles.shadow,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    // backgroundColor: WHITE,
+                    // borderRadius: 50,
+                    // borderWidth: 1,
+                    // borderColor: BLACK,
+                  }}>
+                  <Icon
+                    name={'cross'}
+                    color={ERROR_COLOR}
+                    type={ICON_ORIGIN.ENTYPO}
+                    size={18}
+                  />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        )}
+
+        <Controller
+          control={control}
+          rules={{
+            required: false,
+          }}
+          render={({field: {onChange, onBlur, value, ref}}) => (
+            <CustomInput
+              ref={ref}
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+              placeholder="Add Items"
+              inputContainerStyle={styles.inputContainerStyle}
+              labelStyle={styles.labelStyle}
+              onSubmitEditing={() => {
+                if (value) {
+                  handleItemSubmission(value);
+                }
+              }}
+              blurOnSubmit={value && false}
+            />
+          )}
+          name="tags"
+          defaultValue=""
+        />
+        <Controller
+          control={control}
+          rules={{
+            required: {value: true, message: 'Name is required*'},
+          }}
+          render={({field: {onChange, onBlur, value, ref}}) => (
+            <>
+              {errors?.name?.message && (
+                <Text color={ERROR_COLOR} ml={12}>
+                  {errors?.name?.message}
+                </Text>
+              )}
+              <CustomInput
+                ref={ref}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                placeholder="Name*"
+                inputContainerStyle={styles.inputContainerStyle}
+                label="Name*"
+                labelStyle={styles.labelStyle}
+                returnKeyType="next"
+                onSubmitEditing={() => {
+                  setFocus('mobile');
+                }}
+              />
+            </>
+          )}
+          name="name"
+          defaultValue=""
+        />
+
+        <Controller
+          control={control}
+          rules={{
+            required: {value: true, message: 'Mobile number is required*'},
+          }}
+          render={({field: {onChange, onBlur, value, ref}}) => (
+            <>
+              {errors?.mobile?.message && (
+                <Text color={ERROR_COLOR} ml={12}>
+                  {errors?.mobile?.message}
+                </Text>
+              )}
+              <CustomInput
+                ref={ref}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                placeholder="Mobile*"
+                label="Mobile*"
+                keyboardType="numeric"
+                maxLength={10}
+                inputContainerStyle={styles.inputContainerStyle}
+                labelStyle={styles.labelStyle}
+                returnKeyType="next"
+                onSubmitEditing={() => {
+                  setFocus('email');
+                }}
+              />
+            </>
+          )}
+          name="mobile"
+          defaultValue=""
+        />
+
+        <Controller
+          control={control}
+          rules={{
+            required: false,
+          }}
+          render={({field: {onChange, onBlur, value, ref}}) => (
+            <CustomInput
+              ref={ref}
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+              placeholder="Email"
+              keyboardType="email-address"
+              inputContainerStyle={styles.inputContainerStyle}
+              label="Email"
+              labelStyle={styles.labelStyle}
+              returnKeyType="next"
+              onSubmitEditing={() => setFocus('company')}
+            />
+          )}
+          name="email"
+          defaultValue=""
+        />
+        <Controller
+          control={control}
+          rules={{
+            required: false,
+          }}
+          render={({field: {onChange, onBlur, value, ref}}) => (
+            <CustomInput
+              ref={ref}
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+              placeholder="Company"
+              inputContainerStyle={styles.inputContainerStyle}
+              label="Company"
+              labelStyle={styles.labelStyle}
+              returnKeyType="next"
+              onSubmitEditing={() => setFocus('website')}
+            />
+          )}
+          name="company"
+          defaultValue=""
+        />
+        <Controller
+          control={control}
+          rules={{
+            required: false,
+          }}
+          render={({field: {onChange, onBlur, value, ref}}) => (
+            <CustomInput
+              ref={ref}
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+              placeholder="Website"
+              inputContainerStyle={styles.inputContainerStyle}
+              label="Website"
+              labelStyle={styles.labelStyle}
+              returnKeyType="next"
+              onSubmitEditing={() => setFocus('gst')}
+            />
+          )}
+          name="website"
+          defaultValue=""
+        />
+        <Controller
+          control={control}
+          rules={{
+            required: false,
+          }}
+          render={({field: {onChange, onBlur, value, ref}}) => (
+            <CustomInput
+              ref={ref}
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+              placeholder="GST Number"
+              inputContainerStyle={styles.inputContainerStyle}
+              label="GST Number"
+              labelStyle={styles.labelStyle}
+              returnKeyType="next"
+              onSubmitEditing={() => setFocus('address')}
+            />
+          )}
+          name="gst"
+          defaultValue=""
+        />
+        <Controller
+          control={control}
+          rules={{
+            required: false,
+          }}
+          render={({field: {onChange, onBlur, value, ref}}) => (
+            <CustomInput
+              ref={ref}
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+              placeholder="Address..."
+              label="Address..."
+              multiline
+              numberOfLines={4}
+              labelStyle={styles.labelStyle}
+              inputContainerStyle={styles.inputContainerStyle}
+            />
+          )}
+          name="address"
+          defaultValue=""
+        />
+
+        <View
+          style={{
+            ...appStyles.row,
+          }}>
+          <Controller
+            control={control}
+            rules={{
+              required: false,
+            }}
+            render={({field: {onChange, onBlur, value, ref}}) => (
+              <CustomInput
+                ref={ref}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                inputContainerStyle={leadStyles.inputContainerStyle}
+                containerStyle={{flex: 1}}
+                placeholder="City"
+                label="City"
+                returnKeyType="next"
+                onSubmitEditing={() => setFocus('state')}
+              />
+            )}
+            name="city"
+            defaultValue=""
+          />
+          <Controller
+            control={control}
+            rules={{
+              required: false,
+            }}
+            render={({field: {onChange, onBlur, value, ref}}) => (
+              <CustomInput
+                ref={ref}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                value={value && value}
+                placeholder="State"
+                label="State"
+                returnKeyType="next"
+                onSubmitEditing={() => setFocus('zipcode')}
+                containerStyle={{flex: 1}}
+                inputContainerStyle={leadStyles.inputContainerStyle}
+              />
+            )}
+            name="state"
+            defaultValue=""
+          />
+        </View>
+
+        <Controller
+          control={control}
+          rules={{
+            required: false,
+          }}
+          render={({field: {onChange, onBlur, value, ref}}) => (
+            <CustomInput
+              ref={ref}
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+              inputContainerStyle={leadStyles.inputContainerStyle}
+              placeholder="Pincode"
+              maxLength={6}
+              keyboardType="numeric"
+              label="Pincode"
+              returnKeyType="next"
+              onSubmitEditing={() => setFocus('country')}
+            />
+          )}
+          name="zipcode"
+          defaultValue=""
+        />
+
+        {size(customFieldValues?.customfields) > 0 &&
+          customFieldValues?.customfields?.map(item =>
+            item?.FIELD_TYPE === 'text' ||
+            item?.FIELD_TYPE === 'number' ||
+            item?.FIELD_TYPE === 'textarea' ? (
+              <Controller
+                key={item?.ID}
+                control={control}
+                rules={{
+                  required: {
+                    value: item?.IS_REQUIRED == 1,
+                    message: `${item?.FIELD_NAME} is required*`,
+                  },
+                }}
+                render={({field: {onChange, onBlur, value}}) => (
+                  <>
+                    {errors?.[item?.SLUG]?.message && (
+                      <Text color={ERROR_COLOR} ml={12}>
+                        {errors?.[item?.SLUG]?.message}
+                      </Text>
+                    )}
+
+                    <CustomInput
+                      onBlur={onBlur}
+                      onChangeText={text => {
+                        onChange(text);
+                        setValue(item?.SLUG, text);
+                      }}
+                      value={value}
+                      placeholder={`${item?.FIELD_NAME}${
+                        item?.IS_REQUIRED == 1 ? '*' : ''
+                      }`}
+                      label={`${item?.FIELD_NAME}${
+                        item?.IS_REQUIRED == 1 ? '*' : ''
+                      }`}
+                      multiline={item?.FIELD_TYPE === 'textarea'}
+                      numberOfLines={item?.FIELD_TYPE === 'textarea' ? 3 : 1}
+                      keyboardType={
+                        item?.FIELD_TYPE === 'number'
+                          ? 'numeric'
+                          : 'email-address'
+                      }
+                      labelStyle={styles.labelStyle}
+                      inputContainerStyle={styles.inputContainerStyle}
+                    />
+                  </>
+                )}
+                name={item?.SLUG}
+                defaultValue=""
+              />
+            ) : item?.FIELD_TYPE === 'select' ||
+              item?.FIELD_TYPE === 'multiselect' ? (
+              <View
+                key={item?.ID}
+                style={{
+                  ...appStyles.row,
+                }}>
+                <Controller
+                  control={control}
+                  rules={{
+                    required: {
+                      value: item?.IS_REQUIRED == 1,
+                      message: `${item?.FIELD_NAME} is required*`,
+                    },
+                  }}
+                  render={({field: {onChange, onBlur, value}}) => (
+                    <>
+                      {errors?.[item?.SLUG]?.message && (
+                        <Text color={ERROR_COLOR} ml={12}>
+                          {errors?.[item?.SLUG]?.message}
+                        </Text>
+                      )}
+
+                      <TouchableOpacity
+                        style={leadStyles.containerStyle}
+                        onPress={() => {
+                          toggleDialog(item?.SLUG);
+                        }}>
+                        <CustomInput
+                          onBlur={onBlur}
+                          onChangeText={onChange}
+                          value={value}
+                          placeholder={`${item?.FIELD_NAME}${
+                            item?.IS_REQUIRED == 1 ? '*' : ''
+                          }`}
+                          editable={false}
+                          rightIcon={{
+                            type: 'ant-design',
+                            name: 'down',
+                            size: 18,
+                          }}
+                          inputContainerStyle={leadStyles.inputContainerStyle}
+                        />
+                      </TouchableOpacity>
+                    </>
+                  )}
+                  name={item?.SLUG}
+                  defaultValue=""
+                />
+              </View>
+            ) : item?.FIELD_TYPE === 'datepicker' ? (
+              <Controller
+                key={item?.ID}
+                control={control}
+                rules={{
+                  required: {
+                    value: item?.IS_REQUIRED == 1,
+                    message: `${item?.FIELD_NAME} is required*`,
+                  },
+                }}
+                render={({field: {onChange, onBlur, value}}) => (
+                  <TouchableOpacity
+                    style={leadStyles.containerStyle}
+                    onPress={() => {
+                      toggleDialog(item?.SLUG);
+                    }}>
+                    {errors?.[item?.SLUG]?.message && (
+                      <Text color={ERROR_COLOR} ml={12}>
+                        {errors?.[item?.SLUG]?.message}
+                      </Text>
+                    )}
+                    <CustomInput
+                      value={value && value}
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      editable={false}
+                      inputContainerStyle={leadStyles.inputContainerStyle}
+                      containerStyle={{zIndex: 1}}
+                      placeholder={`${item?.FIELD_NAME}${
+                        item?.IS_REQUIRED == 1 ? '*' : ''
+                      }`}
+                      leftIcon={{
+                        type: 'ant-design',
+                        name: 'calendar',
+                        size: 18,
+                        color: GRAY_COLOR,
+                      }}
+                    />
+                  </TouchableOpacity>
+                )}
+                name={item?.SLUG}
+                defaultValue=""
+              />
+            ) : null,
+          )}
+
+        <CustomButton
+          title="Submit"
+          buttonStyle={{backgroundColor: THEME_COLOR}}
+          onPress={handleSubmit(onSubmit)}
+          loading={patchTelecallingStatus === STATUS.FETCHING}
+        />
+      </ScrollView>
+      <StaffSelectDialog
+        visible={staffDialog}
+        toggle={toggleStaffDialog}
+        data={staffListData?.staffs}
+        setValue={setValue}
+        setSelectedValue={setSelectedStaff}
+      />
+      {size(customFieldValues?.customfields) > 0 &&
+        customFieldValues?.customfields
+          ?.filter(item => item?.FIELD_TYPE === 'select')
+          .map(item => (
+            <SingleSelectDialog
+              key={item?.ID} // Make sure to provide a unique key
+              visible={dialogStates[item?.SLUG] || false}
+              toggle={() => toggleDialog(item?.SLUG)}
+              data={item?.FIELD_VALUES?.split('\r\n')}
+              setValue={data => setValue(item?.SLUG, data)}
+              title={item?.FIELD_NAME}
+            />
+          ))}
+
+      {size(customFieldValues?.customfields) > 0 &&
+        customFieldValues?.customfields
+          ?.filter(item => item?.FIELD_TYPE === 'multiselect')
+          .map(item => (
+            <MultiSelectDialog2
+              key={item?.ID}
+              visible={dialogStates[item?.SLUG] || false}
+              toggle={() => toggleDialog(item?.SLUG)}
+              data={item?.FIELD_VALUES?.split('\r\n')}
+              setValue={data =>
+                setValue(item?.SLUG, data?.map(v => v)?.join(', '))
+              }
+              setSelectedValue={data =>
+                handleMultiSelectDialogChange(item?.SLUG, data)
+              }
+              selectedValue={
+                multiSelectDialogSelectedValues[item?.SLUG] ||
+                multiSelectInitialValues[item?.SLUG] ||
+                []
+              }
+              title={item?.FIELD_NAME}
+            />
+          ))}
+
+      {size(customFieldValues?.customfields) > 0 &&
+        customFieldValues?.customfields
+          ?.filter(item => item?.FIELD_TYPE === 'datepicker')
+          .map(item => (
+            <DateTimePickerModal
+              key={item?.ID}
+              isVisible={dialogStates[item?.SLUG] || false}
+              mode="date"
+              onConfirm={res => {
+                toggleDialog(item?.SLUG);
+                setValue(item?.SLUG, dayjs(res).format('YYYY-MM-DD'));
+              }}
+              onCancel={() => {
+                toggleDialog(item?.SLUG);
+              }}
+              is24Hour={true}
+              timePickerModeAndroid="clock"
+            />
+          ))}
+    </BaseView>
+  );
+};
+
+const styles = StyleSheet.create({
+  inputContainerStyle: {
+    borderWidth: 1,
+    borderColor: THEME_COLOR,
+  },
+  containerStyle: {
+    flex: 1,
+  },
+  labelStyle: {
+    color: THEME_COLOR,
+  },
+});
+export default PatchTelecallingScreen;
